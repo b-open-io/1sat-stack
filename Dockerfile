@@ -23,7 +23,7 @@ RUN bun install --no-save
 COPY landing/ui/ ./
 RUN bun run build
 
-FROM golang:1.26-alpine AS builder
+FROM golang:1.27-alpine3.24 AS builder
 
 RUN apk add --no-cache gcc musl-dev
 
@@ -39,7 +39,7 @@ COPY --from=ui-builder /app/landing/ui/dist/ landing/ui/dist/
 
 RUN CGO_ENABLED=1 go build -o server ./cmd/server
 
-FROM alpine:3.21
+FROM alpine:3.24
 RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=builder /app/server .
