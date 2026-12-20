@@ -157,8 +157,7 @@ func TestWithRealSigmaScripts(t *testing.T) {
 func TestMessageBasedSignature(t *testing.T) {
 	// Example message signature
 	msg := "Hello, World!"
-	address := "1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz"
-	sigBase64 := "H89DSY12iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c="
+	address, sigBase64 := signTestMessage(t, msg)
 
 	sigma := &Sigma{
 		Algorithm:      AlgoBSM,

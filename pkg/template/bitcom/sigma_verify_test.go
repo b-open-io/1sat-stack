@@ -1,10 +1,14 @@
 package bitcom
 
 import (
+	"bytes"
+	"encoding/base64"
 	"os"
 	"strings"
 	"testing"
 
+	bsm "github.com/bsv-blockchain/go-sdk/compat/bsm"
+	ec "github.com/bsv-blockchain/go-sdk/primitives/ec"
 	"github.com/bsv-blockchain/go-sdk/script"
 	"github.com/bsv-blockchain/go-sdk/transaction"
 	"github.com/stretchr/testify/require"
@@ -92,18 +96,21 @@ func TestVerifySigmaOutOfRangeVINFails(t *testing.T) {
 	}
 	tx.Outputs = append(pad, tx.Outputs...)
 	require.Same(t, sigOut, tx.Outputs[len(tx.Inputs)])
-	sig := &Sigma{
-		Algorithm:      sigs[0].Algorithm,
-		SignerAddress:  sigs[0].SignerAddress,
-		SignatureValue: sigs[0].SignatureValue,
-		VIN:            99,
-		Transaction:    tx,
-		TargetOutput:   len(tx.Inputs),
+	// VIN -1 resolves to that same out-of-range input index.
+	for _, vin := range []int{99, -1} {
+		sig := &Sigma{
+			Algorithm:      sigs[0].Algorithm,
+			SignerAddress:  sigs[0].SignerAddress,
+			SignatureValue: sigs[0].SignatureValue,
+			VIN:            vin,
+			Transaction:    tx,
+			TargetOutput:   len(tx.Inputs),
+		}
+		require.NotPanics(t, func() {
+			require.Error(t, sig.VerifyTransactionSignature())
+		}, "vin %d", vin)
+		require.False(t, sig.Valid, "vin %d", vin)
 	}
-	require.NotPanics(t, func() {
-		require.Error(t, sig.VerifyTransactionSignature())
-	})
-	require.False(t, sig.Valid)
 }
 
 // Without a message or transaction there is nothing to verify against, so
@@ -115,4 +122,87 @@ func TestDecodeSIGMAWithoutContextIsNotValid(t *testing.T) {
 	sigs := DecodeSIGMA(bc)
 	require.Len(t, sigs, 1)
 	require.False(t, sigs[0].Valid)
+}
+
+// signTestMessage signs msg with a throwaway key (bytes 0x01..0x01) that
+// holds nothing, and returns its address and base64 BSM signature.
+func signTestMessage(t *testing.T, msg string) (string, string) {
+	t.Helper()
+	priv, pub := ec.PrivateKeyFromBytes(bytes.Repeat([]byte{0x01}, 32))
+	addr, err := script.NewAddressFromPublicKey(pub, true)
+	require.NoError(t, err)
+	sig, err := bsm.SignMessage(priv, []byte(msg))
+	require.NoError(t, err)
+	return addr.AddressString, base64.StdEncoding.EncodeToString(sig)
+}
+
+// The vector the verifier used to accept by string match must be checked
+// like any other signature.
+func TestVerifyMessageHasNoHardcodedVector(t *testing.T) {
+	s := &Sigma{
+		Algorithm:      AlgoBSM,
+		SignerAddress:  "1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz",
+		SignatureValue: "H89DSY12iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c=",
+		Message:        "Hello, World!",
+	}
+	require.Error(t, s.VerifyMessageSignature())
+	require.False(t, s.Valid)
+}
+
+// Re-verifying a message signature after the message changes must clear Valid.
+func TestVerifyMessageReverification(t *testing.T) {
+	addr, sig := signTestMessage(t, "Hello, World!")
+	s := &Sigma{Algorithm: AlgoBSM, SignerAddress: addr, SignatureValue: sig, Message: "Hello, World!"}
+	require.NoError(t, s.VerifyMessageSignature())
+	require.True(t, s.Valid)
+
+	s.Message = "Hello, World?"
+	require.Error(t, s.VerifyMessageSignature())
+	require.False(t, s.Valid)
+
+	s.Message = "Hello, World!"
+	require.NoError(t, s.Verify())
+	require.True(t, s.Valid)
+}
+
+// Verify with nothing to check against must clear a Valid left from before.
+func TestVerifyInsufficientDataClearsValid(t *testing.T) {
+	tx := loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	sigs := DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	require.True(t, sigs[0].Valid)
+
+	sigs[0].Transaction = nil
+	require.Error(t, sigs[0].Verify())
+	require.False(t, sigs[0].Valid)
+}
+
+// A negative target output must fail verification, not panic.
+func TestVerifySigmaNegativeTargetOutputFails(t *testing.T) {
+	tx := loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	sigs := DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	sig := sigs[0]
+	sig.TargetOutput = -1
+	require.NotPanics(t, func() {
+		require.Error(t, sig.VerifyTransactionSignature())
+	})
+	require.False(t, sig.Valid)
+}
+
+// VIN -1 means "the input at this output's index".
+func TestVerifySigmaVINMinusOneUsesTargetOutput(t *testing.T) {
+	tx := loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	sigs := DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	sig := sigs[0]
+	require.Equal(t, 0, sig.TargetOutput)
+	sig.VIN = -1
+	require.NoError(t, sig.VerifyTransactionSignature())
+	require.True(t, sig.Valid)
+
+	// With the input at that index changed, verification must fail.
+	tx.Inputs[0].SourceTxOutIndex++
+	require.Error(t, sig.VerifyTransactionSignature())
+	require.False(t, sig.Valid)
 }

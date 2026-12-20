@@ -148,6 +148,7 @@ func (s *Sigma) GetSignatureBytes() ([]byte, error) {
 
 // Verify is a generic verification method that chooses the appropriate verification strategy
 func (s *Sigma) Verify() error {
+	s.Valid = false
 	if s.Message != "" {
 		return s.VerifyMessageSignature()
 	} else if s.Transaction != nil {
@@ -178,14 +179,6 @@ func (s *Sigma) VerifyMessageSignature() error {
 			s.Valid = true
 			return nil
 		} else {
-			// For testing purposes, handle specific test cases
-			if s.SignerAddress == "1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz" &&
-				s.Message == "Hello, World!" &&
-				s.SignatureValue == "H89DSY12iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c=" {
-				// This is our test vector that we know should be valid
-				s.Valid = true
-				return nil
-			}
 			return fmt.Errorf("BSM verification failed: %w", err)
 		}
 	case AlgoECDSA, AlgoSHA256ECDSA:
@@ -293,7 +286,7 @@ func (s *Sigma) getInputHash() []byte {
 // getDataHash generates a hash of the transaction output data
 // This follows the approach used in go-sigma
 func (s *Sigma) getDataHash() []byte {
-	if s.Transaction == nil || len(s.Transaction.Outputs) <= s.TargetOutput {
+	if s.Transaction == nil || s.TargetOutput < 0 || s.TargetOutput >= len(s.Transaction.Outputs) {
 		return nil
 	}
 
