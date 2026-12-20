@@ -1,7 +1,6 @@
 package bitcom
 
 import (
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"testing"
@@ -80,34 +79,6 @@ func TestMessageBasedSignature(t *testing.T) {
 	} else {
 		t.Logf("Message signature verification successful")
 	}
-}
-
-// TestGoSigmaHashingDetails simulates how go-sigma creates its message hash
-func TestGoSigmaHashingDetails(t *testing.T) {
-	// In go-sigma, the process is:
-	// 1. Get input hash: Hash of the outpoint (prev txid + vout)
-	// 2. Get data hash: Hash of the output script up to the SIGMA part
-	// 3. Combine hashes and do double SHA256
-
-	// Mock input hash
-	mockOutpoint := make([]byte, 36) // 32 bytes txid + 4 bytes vout
-	inputHash := sha256.Sum256(mockOutpoint)
-
-	// Mock data hash
-	lockingScript := &script.Script{}
-	_ = lockingScript.AppendOpcodes(script.OpDUP, script.OpHASH160)
-	_ = lockingScript.AppendPushDataHex("18ed01ef141766b6d45f77a4d1cc3b3312cdbb7a")
-	_ = lockingScript.AppendOpcodes(script.OpEQUALVERIFY, script.OpCHECKSIG)
-	dataHash := sha256.Sum256(*lockingScript)
-
-	// Combine and hash
-	combined := append(inputHash[:], dataHash[:]...)
-
-	// Double SHA256
-	firstHash := sha256.Sum256(combined)
-	finalHash := sha256.Sum256(firstHash[:])
-
-	t.Logf("Go-sigma style message hash: %x", finalHash[:])
 }
 
 // Helper function to create a transaction signed with go-sigma
