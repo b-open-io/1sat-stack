@@ -1,109 +1,16 @@
 package bitcom
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"testing"
 
-	gosigma "github.com/bitcoinschema/go-sigma"
 	"github.com/bsv-blockchain/go-sdk/chainhash"
 	"github.com/bsv-blockchain/go-sdk/script"
 	"github.com/bsv-blockchain/go-sdk/transaction"
 	"github.com/stretchr/testify/assert"
 )
-
-// TestCompareWithGoSigma compares our Sigma implementation with the official go-sigma library
-func TestCompareWithGoSigma(t *testing.T) {
-	// Create a sample transaction
-	tx := transaction.NewTransaction()
-
-	// Create a simple input with a known txid
-	txidBytes, _ := hex.DecodeString("a7a2632627a7e19aef35c8110758b05c1cc14ffb9bc3df54092f5b81f9799d37")
-	// Need to reverse the bytes for correct endianness
-	for i, j := 0, len(txidBytes)-1; i < j; i, j = i+1, j-1 {
-		txidBytes[i], txidBytes[j] = txidBytes[j], txidBytes[i]
-	}
-
-	txHash, _ := chainhash.NewHash(txidBytes)
-	input := &transaction.TransactionInput{
-		SourceTXID:       txHash,
-		SourceTxOutIndex: 0,
-	}
-	tx.AddInput(input)
-
-	// Create a P2PKH output to sign
-	lockingScript := &script.Script{}
-	_ = lockingScript.AppendOpcodes(script.OpDUP, script.OpHASH160)
-	_ = lockingScript.AppendPushDataHex("18ed01ef141766b6d45f77a4d1cc3b3312cdbb7a")
-	_ = lockingScript.AppendOpcodes(script.OpEQUALVERIFY, script.OpCHECKSIG)
-
-	tx.AddOutput(&transaction.TransactionOutput{
-		LockingScript: lockingScript,
-		Satoshis:      1000,
-	})
-
-	// Initialize go-sigma instance
-	goSigmaInstance := gosigma.NewSigma(*tx, 0, 0, 0)
-	goSigmaInstance.SetHashes()
-
-	// Initialize our sigma instance
-	ourSigma := &Sigma{
-		Transaction:   tx,
-		TargetOutput:  0,
-		SigmaInstance: 0,
-		VIN:           0,
-	}
-
-	// Compare input hashes
-	goInputHash := goSigmaInstance.GetInputHash()
-	ourInputHash := ourSigma.getInputHash()
-
-	t.Logf("Go-sigma input hash: %x", goInputHash)
-	t.Logf("Our input hash: %x", ourInputHash)
-
-	// We should align our implementation with go-sigma
-	if !bytes.Equal(goInputHash, ourInputHash) {
-		t.Logf("Input hash calculation differs from go-sigma. This could be due to how go-sigma handles txid endianness or outpoint serialization")
-	}
-
-	// Compare data hashes (indirectly through message hash)
-	goMsgHash := goSigmaInstance.GetMessageHash()
-	ourMsgHash := ourSigma.getMessageHash()
-
-	t.Logf("Go-sigma message hash: %x", goMsgHash)
-	t.Logf("Our message hash: %x", ourMsgHash)
-
-	if !bytes.Equal(goMsgHash, ourMsgHash) {
-		t.Logf("Message hash calculation differs from go-sigma. This is likely due to differences in how the data hash is calculated")
-	}
-
-	// For testing compatibility, we'll check if we can successfully decode
-	// a SIGMA prefix created in the go-sigma style
-	goSignedTx, err := createGoSigmaSignedTx(t)
-	if err != nil {
-		t.Fatalf("Error creating go-sigma signed transaction: %v", err)
-	}
-
-	// Decode with our implementation
-	ourSigs := DecodeFromTransaction(goSignedTx)
-	if len(ourSigs) == 0 {
-		t.Fatal("Failed to decode go-sigma signature with our implementation")
-	}
-
-	sig := ourSigs[0]
-	t.Logf("Decoded go-sigma signature: Address=%s, Algorithm=%s, VIN=%d",
-		sig.SignerAddress, sig.Algorithm, sig.VIN)
-
-	// Verify we can extract the correct fields
-	assert.Equal(t, "12KP5KzkBwtsc1UrTrsBCJzgqKn8UqaYQq", sig.SignerAddress, "Should decode the correct signer address")
-	assert.Equal(t, AlgoBSM, sig.Algorithm, "Should decode the BSM algorithm")
-	assert.Equal(t, 0, sig.VIN, "Should decode the correct VIN reference")
-
-	// Skip verification as it requires the actual private key that was used to sign
-	t.Log("Skipping verification as it requires the private key that was used to sign")
-}
 
 // TestWithRealSigmaScripts tests our implementation with real-world SIGMA scripts from blockchain
 func TestWithRealSigmaScripts(t *testing.T) {

@@ -8,12 +8,12 @@ require (
 	github.com/alicebob/miniredis/v2 v2.41.0
 	github.com/b-open-io/go-junglebus v0.3.6
 	github.com/bitcoinschema/go-bmap v0.2.5
-	github.com/bitcoinschema/go-sigma v0.1.2
+	github.com/bitcoinschema/go-sigma v0.1.3-0.20261220193747-6f9f0f60c00a
 	github.com/bsv-blockchain/go-bsv-middleware v0.16.7
 	github.com/bsv-blockchain/go-chaintracks v1.4.9
 	github.com/bsv-blockchain/go-overlay-services v1.3.10
 	github.com/bsv-blockchain/go-p2p-message-bus v0.3.4
-	github.com/bsv-blockchain/go-sdk v1.7.10
+	github.com/bsv-blockchain/go-sdk v1.7.13
 	github.com/bsv-blockchain/go-teranode-p2p-client v0.3.5
 	github.com/bsv-blockchain/go-wallet-toolbox v0.192.2
 	github.com/dgraph-io/badger/v4 v4.9.6
@@ -204,7 +204,7 @@ require (
 	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
 	github.com/molecule-man/go-brrr v1.3.1 // indirect
 	github.com/mr-tron/base58 v1.3.1 // indirect
-	github.com/mrz1836/go-whatsonchain v1.4.0 // indirect
+	github.com/mrz1836/go-whatsonchain v1.4.1 // indirect
 	github.com/multiformats/go-base32 v0.1.0 // indirect
 	github.com/multiformats/go-base36 v0.2.0 // indirect
 	github.com/multiformats/go-multiaddr v0.16.1 // indirect
@@ -311,15 +311,15 @@ require (
 	go.uber.org/zap v1.28.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/exp v0.0.0-20261201173642-769317750722 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/telemetry v0.0.0-20261202151440-a64a06f94404 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490 // indirect
 	golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da // indirect

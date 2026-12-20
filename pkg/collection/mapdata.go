@@ -84,25 +84,7 @@ func FirstValidSigma(tx *transaction.Transaction, vout int) *bitcom.Sigma {
 	if tx == nil || vout < 0 || vout >= len(tx.Outputs) {
 		return nil
 	}
-	out := tx.Outputs[vout]
-	if out == nil || out.LockingScript == nil {
-		return nil
-	}
-	bc := bitcom.Decode(out.LockingScript)
-	if bc == nil {
-		return nil
-	}
-	sigmas := bitcom.DecodeSIGMA(bc)
-	for i, s := range sigmas {
-		if s == nil || s.SignerAddress == "" || s.SignatureValue == "" {
-			continue
-		}
-		s.Transaction = tx
-		s.TargetOutput = vout
-		s.SigmaInstance = i
-		if err := s.VerifyTransactionSignature(); err != nil {
-			continue
-		}
+	for _, s := range bitcom.SigmasFromOutput(tx, vout) {
 		if s.Valid {
 			return s
 		}

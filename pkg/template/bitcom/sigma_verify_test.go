@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	gosigma "github.com/bitcoinschema/go-sigma"
+	"github.com/bsv-blockchain/go-sdk/chainhash"
 	bsm "github.com/bsv-blockchain/go-sdk/compat/bsm"
 	ec "github.com/bsv-blockchain/go-sdk/primitives/ec"
 	"github.com/bsv-blockchain/go-sdk/script"
@@ -205,4 +207,81 @@ func TestVerifySigmaVINMinusOneUsesTargetOutput(t *testing.T) {
 	tx.Inputs[0].SourceTxOutIndex++
 	require.Error(t, sig.VerifyTransactionSignature())
 	require.False(t, sig.Valid)
+}
+
+// The indexer's verdict matches go-sigma's for every instance of every
+// output of the real vectors.
+func TestVerdictsMatchGoSigma(t *testing.T) {
+	for _, p := range []string{
+		"testdata/34adf92c766e11a656d3ff3508df7b1a31405821bf734bc9bef9fb43fcf701f9.hex",
+		"testdata/sdk-collection-item-sigma.hex",
+	} {
+		tx := loadTx(t, p)
+		var want []bool
+		for vout := range tx.Outputs {
+			rs, err := gosigma.VerifyOutput(tx, vout)
+			require.NoError(t, err)
+			for i := range rs {
+				want = append(want, rs[i].Valid())
+			}
+		}
+		var got []bool
+		for _, s := range DecodeFromTransaction(tx) {
+			got = append(got, s.Valid)
+		}
+		require.Equal(t, want, got, p)
+		require.Contains(t, got, true, p)
+	}
+}
+
+// A section that BitCom decoding reads as a signature but that is not a
+// SIGMA instance (no vin field) must not shift the numbering of the real
+// instance after it: the collection overlay still finds it valid.
+func TestMalformedSectionKeepsInstanceNumbers(t *testing.T) {
+	key, err := ec.NewPrivateKey()
+	require.NoError(t, err)
+	addr, err := script.NewAddressFromPublicKey(key.PubKey(), true)
+	require.NoError(t, err)
+
+	base := &script.Script{}
+	require.NoError(t, base.AppendOpcodes(script.Op0, script.OpRETURN))
+	require.NoError(t, base.AppendPushData([]byte("app")))
+	require.NoError(t, base.AppendPushData([]byte("|")))
+	require.NoError(t, base.AppendPushData([]byte("SIGMA")))
+	require.NoError(t, base.AppendPushData([]byte("BSM")))
+	require.NoError(t, base.AppendPushData([]byte(addr.AddressString)))
+	require.NoError(t, base.AppendPushData(bytes.Repeat([]byte{1}, 65)))
+
+	txid, err := chainhash.NewHashFromHex("810755d937913d4228e1a4d192046d96c0642e2678d6a90e1cb794b0c2aeb78b")
+	require.NoError(t, err)
+	tx := transaction.NewTransaction()
+	tx.AddInput(&transaction.TransactionInput{SourceTXID: txid, SourceTxOutIndex: 1})
+	tx.AddOutput(&transaction.TransactionOutput{Satoshis: 1, LockingScript: base})
+
+	inst, err := gosigma.Sign(tx, 0, key, gosigma.SignOptions{RefVin: 0})
+	require.NoError(t, err)
+	require.Equal(t, 0, inst.Index)
+
+	// BitCom decoding sees two SIGMA sections; go-sigma sees one instance.
+	require.Len(t, DecodeSIGMA(Decode(tx.Outputs[0].LockingScript)), 2)
+
+	s := DecodeFromTransaction(tx)
+	require.Len(t, s, 1)
+	require.Equal(t, 0, s[0].SigmaInstance)
+	require.Equal(t, addr.AddressString, s[0].SignerAddress)
+	require.True(t, s[0].Valid)
+	require.NoError(t, s[0].VerifyTransactionSignature())
+}
+
+// VIN fields of more than one digit are VINs, not messages.
+func TestParseVIN(t *testing.T) {
+	for in, want := range map[string]int{"0": 0, "7": 7, "12": 12, "-1": -1, "2147483647": 2147483647} {
+		got, ok := parseVIN([]byte(in))
+		require.True(t, ok, in)
+		require.Equal(t, want, got, in)
+	}
+	for _, in := range []string{"", "-", "1a", " 1", "+1", "2147483648", "Hello"} {
+		_, ok := parseVIN([]byte(in))
+		require.False(t, ok, in)
+	}
 }
