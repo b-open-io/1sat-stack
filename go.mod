@@ -9,13 +9,13 @@ require (
 	github.com/b-open-io/go-junglebus v0.3.6
 	github.com/bitcoinschema/go-bmap v0.2.5
 	github.com/bitcoinschema/go-sigma v0.1.2
-	github.com/bsv-blockchain/go-bsv-middleware v0.16.7
-	github.com/bsv-blockchain/go-chaintracks v1.4.9
-	github.com/bsv-blockchain/go-overlay-services v1.3.10
-	github.com/bsv-blockchain/go-p2p-message-bus v0.3.4
-	github.com/bsv-blockchain/go-sdk v1.7.10
-	github.com/bsv-blockchain/go-teranode-p2p-client v0.3.5
-	github.com/bsv-blockchain/go-wallet-toolbox v0.192.2
+	github.com/bsv-blockchain/go-bsv-middleware v0.16.9
+	github.com/bsv-blockchain/go-chaintracks v1.4.11
+	github.com/bsv-blockchain/go-overlay-services v1.3.12
+	github.com/bsv-blockchain/go-p2p-message-bus v0.3.7
+	github.com/bsv-blockchain/go-sdk v1.7.13
+	github.com/bsv-blockchain/go-teranode-p2p-client v0.3.8
+	github.com/bsv-blockchain/go-wallet-toolbox v0.194.0
 	github.com/dgraph-io/badger/v4 v4.9.6
 	github.com/filecoin-project/go-jsonrpc v0.10.3
 	github.com/gen2brain/avif v0.6.0
@@ -26,15 +26,15 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/joho/godotenv v1.6.0-pre.4
 	github.com/kanrichan/resvg-go v0.0.1
-	github.com/libp2p/go-libp2p v0.52.0
-	github.com/mattn/go-sqlite3 v1.14.53
+	github.com/libp2p/go-libp2p v0.54.0
+	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
-	go.mongodb.org/mongo-driver/v2 v2.10.1
-	golang.org/x/image v0.48.0
+	go.mongodb.org/mongo-driver/v2 v2.11.0
+	golang.org/x/image v0.49.0
 	golang.org/x/sync v0.25.0
 	modernc.org/sqlite v1.64.0
 )
@@ -78,7 +78,7 @@ require (
 	github.com/bsv-blockchain/aerospike-client-go/v8 v8.7.1-bsv6 // indirect
 	github.com/bsv-blockchain/go-batcher/v2 v2.1.2 // indirect
 	github.com/bsv-blockchain/go-bt/v2 v2.7.6 // indirect
-	github.com/bsv-blockchain/go-chaincfg v1.7.1 // indirect
+	github.com/bsv-blockchain/go-chaincfg v1.7.2 // indirect
 	github.com/bsv-blockchain/go-lockfree-queue v1.2.1 // indirect
 	github.com/bsv-blockchain/go-safe-conversion v1.2.1 // indirect
 	github.com/bsv-blockchain/go-subtree v1.7.1 // indirect
@@ -202,7 +202,7 @@ require (
 	github.com/moby/term v0.5.2 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
-	github.com/molecule-man/go-brrr v1.3.1 // indirect
+	github.com/molecule-man/go-brrr v1.3.2-0.20261101111244-7f3bd1ff320b // indirect
 	github.com/mr-tron/base58 v1.3.1 // indirect
 	github.com/mrz1836/go-whatsonchain v1.4.0 // indirect
 	github.com/multiformats/go-base32 v0.1.0 // indirect
@@ -217,7 +217,7 @@ require (
 	github.com/multiformats/go-varint v0.1.0 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/ncruces/go-strftime v1.2.0 // indirect
-	github.com/oapi-codegen/runtime v1.9.1 // indirect
+	github.com/oapi-codegen/runtime v1.10.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
 	github.com/ordishs/gocore v1.1.0 // indirect
@@ -253,8 +253,8 @@ require (
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
-	github.com/quic-go/quic-go v0.64.1 // indirect
-	github.com/quic-go/webtransport-go v0.13.0 // indirect
+	github.com/quic-go/quic-go v0.66.0 // indirect
+	github.com/quic-go/webtransport-go v0.14.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
 	github.com/sagikazarmark/locafero v0.12.0 // indirect
@@ -277,7 +277,7 @@ require (
 	github.com/twmb/franz-go/pkg/kadm v1.20.1 // indirect
 	github.com/twmb/franz-go/pkg/kmsg v1.15.3 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
-	github.com/valyala/fasthttp v1.81.0 // indirect
+	github.com/valyala/fasthttp v1.82.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
 	github.com/wadey/gocovmerge v0.0.0-20160331181800-b5bfa59ec0ad // indirect
 	github.com/whyrusleeping/go-keyspace v0.0.0-20160322163242-5b898ac5add1 // indirect
@@ -291,7 +291,7 @@ require (
 	go.opencensus.io v0.24.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.72.0 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
+	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.48.0 // indirect
@@ -311,15 +311,15 @@ require (
 	go.uber.org/zap v1.28.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/exp v0.0.0-20261201173642-769317750722 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/telemetry v0.0.0-20261202151440-a64a06f94404 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490 // indirect
 	golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da // indirect
@@ -350,3 +350,9 @@ require (
 // Match wallet-toolbox's kube-openapi pin: dependency replace directives are not inherited.
 // Remove once k8s.io/apimachinery moves past v0.37.
 replace k8s.io/kube-openapi => k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad
+
+// go-p2p-message-bus requires its patched pubsub (peers keep topic state when a
+// fixed-identity node restarts while its old process is still up). replace
+// directives are not inherited, so it is repeated here; drop it when upstream
+// releases the fix. See the go-p2p-message-bus README.
+replace github.com/libp2p/go-libp2p-pubsub => github.com/bsv-blockchain/go-libp2p-pubsub v0.0.0-20261116215801-19a1e16454d6
