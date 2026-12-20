@@ -52,11 +52,67 @@ func TestVerifySDKSignedCollectionItemRejectsTampering(t *testing.T) {
 	tx.Outputs[0].LockingScript = &s
 	sigs := DecodeFromTransaction(tx)
 	require.Len(t, sigs, 1)
+	require.False(t, sigs[0].Valid, "tampered data must not decode as valid")
 	require.Error(t, sigs[0].VerifyTransactionSignature())
+	require.False(t, sigs[0].Valid)
 
 	tx = loadTx(t, "testdata/sdk-collection-item-sigma.hex")
 	tx.Inputs[0].SourceTxOutIndex++
 	sigs = DecodeFromTransaction(tx)
 	require.Len(t, sigs, 1)
+	require.False(t, sigs[0].Valid, "tampered input must not decode as valid")
 	require.Error(t, sigs[0].VerifyTransactionSignature())
+	require.False(t, sigs[0].Valid)
+}
+
+// A VIN naming an input the transaction does not have must fail
+// verification, not panic or fall back to another input.
+func TestVerifySigmaOutOfRangeVINFails(t *testing.T) {
+	tx := loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	sigs := DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	require.True(t, sigs[0].Valid)
+
+	for _, vin := range []int{99, len(tx.Inputs), -2} {
+		sig := sigs[0]
+		sig.VIN = vin
+		require.NotPanics(t, func() {
+			require.Error(t, sig.VerifyTransactionSignature())
+		}, "vin %d", vin)
+		require.False(t, sig.Valid, "vin %d", vin)
+	}
+
+	// With the SIGMA output at an index past the last input, the old
+	// fallback to TargetOutput indexed tx.Inputs out of range and panicked.
+	tx = loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	sigOut := tx.Outputs[0]
+	pad := make([]*transaction.TransactionOutput, len(tx.Inputs))
+	for i := range pad {
+		pad[i] = &transaction.TransactionOutput{Satoshis: 1, LockingScript: &script.Script{script.OpTRUE}}
+	}
+	tx.Outputs = append(pad, tx.Outputs...)
+	require.Same(t, sigOut, tx.Outputs[len(tx.Inputs)])
+	sig := &Sigma{
+		Algorithm:      sigs[0].Algorithm,
+		SignerAddress:  sigs[0].SignerAddress,
+		SignatureValue: sigs[0].SignatureValue,
+		VIN:            99,
+		Transaction:    tx,
+		TargetOutput:   len(tx.Inputs),
+	}
+	require.NotPanics(t, func() {
+		require.Error(t, sig.VerifyTransactionSignature())
+	})
+	require.False(t, sig.Valid)
+}
+
+// Without a message or transaction there is nothing to verify against, so
+// the signature must not be reported as valid.
+func TestDecodeSIGMAWithoutContextIsNotValid(t *testing.T) {
+	tx := loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	bc := Decode(tx.Outputs[0].LockingScript)
+	require.NotNil(t, bc)
+	sigs := DecodeSIGMA(bc)
+	require.Len(t, sigs, 1)
+	require.False(t, sigs[0].Valid)
 }

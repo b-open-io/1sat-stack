@@ -120,10 +120,9 @@ func DecodeSIGMA(b *Bitcom) []*Sigma {
 				} else if sigma.Transaction != nil {
 					// For transaction signatures, we need to derive the message from transaction data
 					_ = sigma.VerifyTransactionSignature()
-				} else {
-					// For now, just trust signatures without enough context to verify
-					sigma.Valid = true
 				}
+				// Without a message or transaction context the signature cannot
+				// be verified, so Valid stays false.
 			}
 
 			signatures = append(signatures, sigma)
@@ -159,6 +158,7 @@ func (s *Sigma) Verify() error {
 
 // VerifyMessageSignature validates a Sigma signature against a simple message
 func (s *Sigma) VerifyMessageSignature() error {
+	s.Valid = false
 	// Check if we have the necessary data to verify
 	if s.SignerAddress == "" || s.SignatureValue == "" || s.Message == "" {
 		return fmt.Errorf("missing required data for message signature verification")
@@ -204,6 +204,7 @@ func (s *Sigma) VerifyMessageSignature() error {
 // VerifyTransactionSignature validates a Sigma signature against transaction data
 // This follows the approach used in the go-sigma library for constructing transaction message buffers
 func (s *Sigma) VerifyTransactionSignature() error {
+	s.Valid = false
 	// Check if we have the necessary data to verify
 	if s.SignerAddress == "" || s.SignatureValue == "" || s.Transaction == nil {
 		return fmt.Errorf("missing required data for transaction signature verification")
@@ -253,8 +254,12 @@ func (s *Sigma) getInputHash() []byte {
 
 	// In go-sigma, it only uses the input specified by refVin (or targetVout if refVin is -1)
 	vin := s.VIN
-	if vin < 0 || vin >= len(s.Transaction.Inputs) {
+	if vin == -1 {
 		vin = s.TargetOutput
+	}
+	// A VIN naming an input the transaction does not have cannot verify.
+	if vin < 0 || vin >= len(s.Transaction.Inputs) {
+		return nil
 	}
 
 	input := s.Transaction.Inputs[vin]
