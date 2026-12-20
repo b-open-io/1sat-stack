@@ -262,8 +262,13 @@ func (s *Sigma) getInputHash() []byte {
 		return nil
 	}
 
-	// Create outpoint bytes (txid + vout in little-endian)
-	txidBytes := input.SourceTXID.CloneBytes() // Already in correct order
+	// Outpoint bytes: txid in display (big-endian) order, then vout as
+	// 4 bytes little-endian. chainhash stores the txid reversed, so flip it,
+	// as go-sigma, sigma-protocol and @1sat/templates do.
+	txidBytes := input.SourceTXID.CloneBytes()
+	for i, j := 0, len(txidBytes)-1; i < j; i, j = i+1, j-1 {
+		txidBytes[i], txidBytes[j] = txidBytes[j], txidBytes[i]
+	}
 
 	// Add vout as 4 bytes (little-endian)
 	voutBytes := make([]byte, 4)
@@ -307,7 +312,7 @@ func (s *Sigma) getDataHash() []byte {
 		}
 
 		// Check for OP_RETURN or | (separator)
-		if op.Op == script.OpRETURN || (op.Op == script.OpPUSHDATA1 && len(op.Data) == 1 && op.Data[0] == '|') {
+		if op.Op == script.OpRETURN || (len(op.Data) == 1 && op.Data[0] == '|') {
 			// Try to read the next op to check if it's SIGMA
 			nextOp, err := output.LockingScript.ReadOp(&pos)
 			if err != nil {
@@ -351,13 +356,9 @@ func (s *Sigma) getMessageHash() []byte {
 	// Concatenate the input hash and data hash
 	combinedBytes := append(inputHash, dataHash...)
 
-	// In go-sigma, we use double SHA256 (Sha256d)
-	// First SHA256
-	firstHash := sha256.Sum256(combinedBytes)
-	// Second SHA256
-	secondHash := sha256.Sum256(firstHash[:])
-
-	return secondHash[:]
+	// Single SHA256, as signed by sigma-protocol and @1sat/templates (the
+	// signers in production use). go-sigma's Sha256d does not match them.
+	return hash(combinedBytes)
 }
 
 // DecodeFromTransaction decodes Sigma signatures from a transaction

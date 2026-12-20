@@ -1,0 +1,62 @@
+package bitcom
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/bsv-blockchain/go-sdk/script"
+	"github.com/bsv-blockchain/go-sdk/transaction"
+	"github.com/stretchr/testify/require"
+)
+
+func loadTx(t *testing.T, path string) *transaction.Transaction {
+	t.Helper()
+	h, err := os.ReadFile(path)
+	require.NoError(t, err)
+	tx, err := transaction.NewTransactionFromHex(strings.TrimSpace(string(h)))
+	require.NoError(t, err)
+	return tx
+}
+
+// A mainnet transaction signed with SIGMA after OP_RETURN must verify.
+func TestVerifyMainnetSigmaTransaction(t *testing.T) {
+	tx := loadTx(t, "testdata/34adf92c766e11a656d3ff3508df7b1a31405821bf734bc9bef9fb43fcf701f9.hex")
+	sigs := DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	require.Equal(t, "12KP5KzkBwtsc1UrTrsBCJzgqKn8UqaYQq", sigs[0].SignerAddress)
+	require.NoError(t, sigs[0].VerifyTransactionSignature())
+	require.True(t, sigs[0].Valid)
+}
+
+// A 1Sat collection item signed by @1sat/templates (inscription, MAP, then
+// "|" SIGMA) must verify. Fixture key is a throwaway test key.
+func TestVerifySDKSignedCollectionItem(t *testing.T) {
+	tx := loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	sigs := DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	require.Equal(t, "1Ft17jq85aJXVokYUrcLJ8WzWHnPpmxmp8", sigs[0].SignerAddress)
+	require.Equal(t, 0, sigs[0].VIN)
+	require.NoError(t, sigs[0].VerifyTransactionSignature())
+	require.True(t, sigs[0].Valid)
+}
+
+// Changing a signed byte or the referenced input must break verification.
+func TestVerifySDKSignedCollectionItemRejectsTampering(t *testing.T) {
+	tx := loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	ls := *tx.Outputs[0].LockingScript
+	tampered := make([]byte, len(ls))
+	copy(tampered, ls)
+	tampered[30] ^= 0x01 // inside the inscription, before the SIGMA section
+	s := script.Script(tampered)
+	tx.Outputs[0].LockingScript = &s
+	sigs := DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	require.Error(t, sigs[0].VerifyTransactionSignature())
+
+	tx = loadTx(t, "testdata/sdk-collection-item-sigma.hex")
+	tx.Inputs[0].SourceTxOutIndex++
+	sigs = DecodeFromTransaction(tx)
+	require.Len(t, sigs, 1)
+	require.Error(t, sigs[0].VerifyTransactionSignature())
+}
