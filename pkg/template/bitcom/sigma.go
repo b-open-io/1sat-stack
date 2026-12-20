@@ -312,7 +312,7 @@ func (s *Sigma) getDataHash() []byte {
 		}
 
 		// Check for OP_RETURN or | (separator)
-		if op.Op == script.OpRETURN || (len(op.Data) == 1 && op.Data[0] == '|') {
+		if op.Op == script.OpRETURN || (op.Op == script.OpDATA1 && op.Data[0] == '|') {
 			// Try to read the next op to check if it's SIGMA
 			nextOp, err := output.LockingScript.ReadOp(&pos)
 			if err != nil {
