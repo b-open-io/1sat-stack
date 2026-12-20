@@ -350,3 +350,9 @@ require (
 // Match wallet-toolbox's kube-openapi pin: dependency replace directives are not inherited.
 // Remove once k8s.io/apimachinery moves past v0.37.
 replace k8s.io/kube-openapi => k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad
+
+// go-p2p-message-bus requires its patched pubsub (peers keep topic state when a
+// fixed-identity node restarts while its old process is still up). replace
+// directives are not inherited, so it is repeated here; drop it when upstream
+// releases the fix. See the go-p2p-message-bus README.
+replace github.com/libp2p/go-libp2p-pubsub => github.com/bsv-blockchain/go-libp2p-pubsub v0.0.0-20261116215801-19a1e16454d6
