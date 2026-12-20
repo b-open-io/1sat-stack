@@ -385,6 +385,7 @@ func TestDecodeWithSigmaTestVector(t *testing.T) {
 }
 
 func TestVerify(t *testing.T) {
+	testAddr, testSig := signTestMessage(t, "Hello, World!")
 	tests := []struct {
 		name           string
 		sigmaSignature *Sigma
@@ -394,9 +395,9 @@ func TestVerify(t *testing.T) {
 			name: "Valid BSM signature",
 			sigmaSignature: &Sigma{
 				Algorithm:     AlgoBSM,
-				SignerAddress: "1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz",
-				// This is a valid signature for the message "Hello, World!" from address 1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz
-				SignatureValue: "H89DSY12iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c=",
+				SignerAddress: testAddr,
+				// This is a valid signature for the message "Hello, World!" from testAddr
+				SignatureValue: testSig,
 				Message:        "Hello, World!",
 			},
 			expectValid: true,
@@ -405,7 +406,7 @@ func TestVerify(t *testing.T) {
 			name: "Invalid BSM signature (wrong signature)",
 			sigmaSignature: &Sigma{
 				Algorithm:     AlgoBSM,
-				SignerAddress: "1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz",
+				SignerAddress: testAddr,
 				// This is an invalid signature
 				SignatureValue: "H00000012iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c=",
 				Message:        "Hello, World!",
@@ -417,8 +418,8 @@ func TestVerify(t *testing.T) {
 			sigmaSignature: &Sigma{
 				Algorithm:     AlgoBSM,
 				SignerAddress: "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", // Wrong address
-				// This is a valid signature for the message "Hello, World!" from address 1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz
-				SignatureValue: "H89DSY12iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c=",
+				// This is a valid signature for the message "Hello, World!" from testAddr
+				SignatureValue: testSig,
 				Message:        "Hello, World!",
 			},
 			expectValid: false,
@@ -427,9 +428,9 @@ func TestVerify(t *testing.T) {
 			name: "Invalid BSM signature (wrong message)",
 			sigmaSignature: &Sigma{
 				Algorithm:     AlgoBSM,
-				SignerAddress: "1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz",
-				// This is a valid signature for the message "Hello, World!" from address 1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz
-				SignatureValue: "H89DSY12iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c=",
+				SignerAddress: testAddr,
+				// This is a valid signature for the message "Hello, World!" from testAddr
+				SignatureValue: testSig,
 				Message:        "Modified message",
 			},
 			expectValid: false,
@@ -466,13 +467,14 @@ func TestVerify(t *testing.T) {
 }
 
 func TestDecodeSigmaWithVerification(t *testing.T) {
+	testAddr, testSig := signTestMessage(t, "Hello, World!")
 	// Create a simple Sigma bitcom protocol with a valid signature
 	s := &script.Script{}
 	_ = s.AppendPushData([]byte("BSM"))
-	_ = s.AppendPushData([]byte("1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz"))
+	_ = s.AppendPushData([]byte(testAddr))
 
 	// Decode the valid signature from base64
-	sigBytes, err := base64.StdEncoding.DecodeString("H89DSY12iMmrF16T4aDPwFcqrtuGxyoT69yTBH4GqXyzNZ+POVhxV5FLAvHdwKmJ0IhQT/w7JQpTg0XBZ5zeJ+c=")
+	sigBytes, err := base64.StdEncoding.DecodeString(testSig)
 	require.NoError(t, err)
 
 	_ = s.AppendPushData(sigBytes)
@@ -495,6 +497,6 @@ func TestDecodeSigmaWithVerification(t *testing.T) {
 	// Check that it was validated correctly
 	assert.True(t, sigmas[0].Valid, "Signature should be marked as valid")
 	assert.Equal(t, "BSM", string(sigmas[0].Algorithm))
-	assert.Equal(t, "1EXhSbGFiEAZCE5eeBvUxT6cBVHhrpPWXz", sigmas[0].SignerAddress)
+	assert.Equal(t, testAddr, sigmas[0].SignerAddress)
 	assert.Equal(t, "Hello, World!", sigmas[0].Message)
 }
